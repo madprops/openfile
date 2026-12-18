@@ -45,3 +45,38 @@ It accepts an optional argument which sets the DEPTH.
 The depth determines how deep into subdirectories it checks for files.
 
 Its default is 2.
+---
+
+## Flow
+
+It works with [flow](https://github.com/neurocyte/flow) too.
+
+When run from inside flow (it detects the `FLOW_SOCKET` env var that flow sets),
+selecting a file runs `flow --no-wait <file>` instead of printing the path,
+so the file opens in the flow instance that launched it.
+
+Force it on or off with `--flow` / `--no-flow`.
+
+Ways to launch it from flow:
+
+- Open a terminal panel (``ctrl+` ``) and run `openfile` there.
+- Or bind a key (run "Edit keybindings", which writes `~/.config/flow/keys/flow.json`):
+
+```
+{
+    "settings": { "inherit": "<<builtin>>", },
+    "project": {
+        "press": [
+            [["ctrl+o", "Open file with rofi"], ["shell_execute_log", "openfile", "--dir={{project}}"]]
+        ]
+    }
+}
+```
+
+Use `shell_execute_log`, not `shell_execute_detached`: detached commands don't get `FLOW_SOCKET`,
+so the script wouldn't know which flow to send the file to.
+
+Other options:
+
+- `-d, --dir DIR` start directory (default: current directory)
+- `depth` positional, as before

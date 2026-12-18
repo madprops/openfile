@@ -1,8 +1,8 @@
+import argparse
 import os
 from collections import deque
 from pathlib import Path
-from subprocess import PIPE, Popen, check_output
-from sys import argv
+from subprocess import PIPE, Popen, check_output, run
 
 
 # Max amount of files to show
@@ -37,6 +37,23 @@ IGNORED_EXTS = {
 # Remove unecessary characters
 def clean_path(path: str) -> str:
     return path.rstrip("/") or "/"
+
+
+# Set to True when files should be opened in a running flow instance
+FLOW_MODE = False
+
+
+# Detect if we were launched from inside flow (terminal panel or shell_execute_log)
+def inside_flow() -> bool:
+    return bool(os.environ.get("FLOW_SOCKET"))
+
+
+# Output a selected file: open it in flow or print it to stdout
+def output_file(path: Path) -> None:
+    if FLOW_MODE:
+        run(["flow", "--no-wait", str(path)])
+    else:
+        print(path)
 
 
 # Get current working directory
@@ -208,22 +225,31 @@ def show_paths(start_path: Path) -> None:
                 name = get_input("File Name")
 
                 if name != "":
-                    print(path / name)
+                    output_file(path / name)
                     return
         else:
             # Output file path
-            print(path / ans)
+            output_file(path / ans)
             return
 
 
 # Main function
 def main() -> None:
-    global DEPTH
+    global DEPTH, FLOW_MODE
 
-    if len(argv) > 1:
-        DEPTH = int(argv[1])
+    parser = argparse.ArgumentParser(description="Pick a file with rofi")
+    parser.add_argument("depth", nargs="?", type=int, default=DEPTH, help="Subdirectory depth")
+    parser.add_argument("-d", "--dir", help="Start directory (default: cwd)")
+    flow = parser.add_mutually_exclusive_group()
+    flow.add_argument("--flow", action="store_true", help="Open files with 'flow --no-wait'")
+    flow.add_argument("--no-flow", action="store_true", help="Always print the path, even inside flow")
+    args = parser.parse_args()
 
-    show_paths(Path(get_pwd()))
+    DEPTH = args.depth
+    FLOW_MODE = args.flow or (inside_flow() and not args.no_flow)
+
+    start = Path(args.dir).expanduser() if args.dir else Path(get_pwd())
+    show_paths(start)
 
 
 # Program starts here
